@@ -39,7 +39,15 @@ export const BobcoinPanel: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sender: account, recipient, amount: parseFloat(amount) || 0 })
       });
-      const data = await res.json();
+      if (!res.ok) {
+        setTxStatus('Transfer failed: backend unreachable, nothing was sent.');
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setTxStatus('Transfer failed: backend unreachable, nothing was sent.');
+        return;
+      }
       if (data.error) {
         setTxStatus(`Transfer failed: ${data.error} (consensus node unreachable?)`);
       } else if (data.tx_hash) {
