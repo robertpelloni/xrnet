@@ -71,7 +71,7 @@ async fn main() {
     let status_payload = serde_json::json!({
         "status": "READY",
         "timestamp": std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_secs(),
-        "version": std::fs::read_to_string("VERSION.md").unwrap_or_else(|_| "0.1.142".to_string()).trim()
+        "version": std::fs::read_to_string("VERSION.md").unwrap_or_else(|_| "0.1.164".to_string()).trim()
     });
     let _ = std::fs::write("status.json", status_payload.to_string());
     let _ = std::fs::write("backend/status.json", status_payload.to_string());

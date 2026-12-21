@@ -29,17 +29,18 @@ export const PluginPanel: React.FC = () => {
         }
       }
     } catch {
-      // Standalone mode default list
+      // Honest-degraded: demo entry only, clearly not a live backend record.
       setPlugins([
         {
           id: 'spatial-sync',
-          name: 'Spatial Mesh Synchronizer',
+          name: 'Spatial Mesh Synchronizer (Demo)',
           version: '1.0.0',
           entry_point: 'spatial_sync.wasm',
           permissions: ['network', 'dht']
         }
       ]);
       setSelectedPluginId('spatial-sync');
+      setStatus('Backend unreachable — showing demo plugin entry (not real).');
     }
   };
 
@@ -64,19 +65,39 @@ export const PluginPanel: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(manifest)
       });
+      if (!response.ok) {
+        setStatus('Register failed: backend unreachable, nothing was registered.');
+        return;
+      }
       const data = await response.json();
       if (data.success) {
         setStatus(`Registered Wasm plugin: ${manifest.name}`);
         setNewPluginName('');
         fetchPlugins();
       } else {
-        setStatus(`Registration returned false (already exists)`);
+        setStatus(`Registration rejected by backend (already exists or invalid manifest).`);
       }
     } catch {
-      setStatus(`Plugin registered locally: ${manifest.name}`);
+      setStatus(`Register failed (backend unreachable) — ${manifest.name} kept locally only.`);
       setPlugins(prev => [...prev, manifest]);
       setSelectedPluginId(manifest.id);
       setNewPluginName('');
+    }
+  };
+
+  const handleRemove = async () => {
+    if (!selectedPluginId) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/plugins/${selectedPluginId}`, { method: 'DELETE' });
+      if (!res.ok) {
+        setStatus('Remove failed: backend unreachable, entry kept.');
+        return;
+      }
+      setPlugins(prev => prev.filter(p => p.id !== selectedPluginId));
+      setSelectedPluginId('');
+      setStatus(`Removed plugin: ${selectedPluginId}`);
+    } catch {
+      setStatus('Remove failed: backend unreachable, entry kept.');
     }
   };
 
@@ -105,8 +126,8 @@ export const PluginPanel: React.FC = () => {
         setStatus(`Execution failed`);
       }
     } catch {
-      setExecResult(`[Simulation] Wasm sandbox executed ${selectedPluginId} with payload: ${payloadInput} -> result: 42`);
-      setStatus(`Execution simulation complete`);
+      setExecResult(null);
+      setStatus('Execution failed: backend unreachable, nothing ran.');
     }
   };
 
@@ -174,6 +195,15 @@ export const PluginPanel: React.FC = () => {
             title="Invoke exported Wasm typed function inside Wasmtime sandbox"
           >
             Invoke Wasm Function
+          </button>
+          <button
+            type="button"
+            className="action-button secondary sm"
+            onClick={handleRemove}
+            title="Remove plugin manifest from sandbox registry"
+            style={{ marginLeft: '0.4rem' }}
+          >
+            Remove
           </button>
           {execResult && (
             <pre style={{ margin: '0.5rem 0 0', padding: '0.4rem', background: '#030712', borderRadius: '4px', fontSize: '0.75rem', color: '#34d399', whiteSpace: 'pre-wrap' }}>

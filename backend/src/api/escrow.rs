@@ -37,6 +37,16 @@ pub fn routes(state: Arc<AppState>) -> Router {
                 Json(json!({ "success": success }))
             }
         }))
+        .route("/api/escrow/resolve/:id", post({
+            let s = Arc::clone(&state);
+            move |Path(id): Path<String>, Json(payload): Json<serde_json::Value>| async move {
+                // Completes Disputed -> Arbitrated(bool). Missing/false body defaults to payee release = true.
+                let release_to_payee = payload.get("release_to_payee").and_then(|v| v.as_bool()).unwrap_or(true);
+                let mut escrow = s.escrow_manager.lock().unwrap();
+                let success = escrow.resolve_dispute(&id, release_to_payee);
+                Json(json!({ "success": success, "release_to_payee": release_to_payee }))
+            }
+        }))
         .route("/api/escrow/dispute/:id", post({
             let s = Arc::clone(&state);
             move |Path(id): Path<String>| async move {

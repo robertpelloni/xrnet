@@ -63,7 +63,7 @@ pub fn routes(state: Arc<AppState>) -> Router {
                 let version = std::fs::read_to_string("VERSION.md")
                     .or_else(|_| std::fs::read_to_string("../VERSION.md"))
                     .map(|v| v.trim().to_string())
-                    .unwrap_or_else(|_| "0.1.115".to_string());
+                    .unwrap_or_else(|_| "0.1.164".to_string());
 
                 Json(json!({
                     "peer_id": "local",

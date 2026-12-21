@@ -15,6 +15,7 @@ export const SwarmMessagePanel: React.FC = () => {
   const [message, setMessage] = useState('');
   const [recentMessages, setRecentMessages] = useState<SwarmMsg[]>([]);
   const [statusText, setStatusText] = useState('');
+  const [feedLive, setFeedLive] = useState(true);
 
   const fetchRecent = async () => {
     try {
@@ -23,9 +24,13 @@ export const SwarmMessagePanel: React.FC = () => {
         const data = await res.json();
         const list = Array.isArray(data) ? data : (data.messages || []);
         setRecentMessages(list);
+        setFeedLive(true);
+      } else {
+        setFeedLive(false);
       }
     } catch {
-      // Standalone mode fallback
+      // Standalone mode fallback: keep local list, label the feed honestly below.
+      setFeedLive(false);
     }
   };
 
@@ -40,16 +45,20 @@ export const SwarmMessagePanel: React.FC = () => {
     if (!message) return;
     setStatusText('Publishing to swarm...');
     try {
-      await fetch(`${API_BASE_URL}/api/messages/send`, {
+      const res = await fetch(`${API_BASE_URL}/api/messages/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ topic, content: message, message, sender: 'local' })
       });
+      if (!res.ok) {
+        setStatusText('Broadcast failed: backend unreachable, nothing was sent.');
+        return;
+      }
       setStatusText('Broadcast published successfully');
       setMessage('');
       fetchRecent();
     } catch {
-      setStatusText('Broadcast published to local mesh queue');
+      setStatusText('Broadcast failed: backend unreachable, nothing was sent.');
     }
   };
 
@@ -58,7 +67,7 @@ export const SwarmMessagePanel: React.FC = () => {
       <h3>Global Mesh Feed & Broadcast</h3>
       <div className="message-feed">
         {recentMessages.length === 0 ? (
-          <p className="empty-notice">No mesh broadcasts received yet. Be the first to broadcast!</p>
+          <p className="empty-notice">{feedLive ? 'No mesh broadcasts received yet. Be the first to broadcast!' : 'Feed unreachable — showing local view only.'}</p>
         ) : (
           recentMessages.map((m, idx) => (
             <div key={m.id || idx} className="message-item">
@@ -68,6 +77,9 @@ export const SwarmMessagePanel: React.FC = () => {
           ))
         )}
       </div>
+      {!feedLive && recentMessages.length > 0 && (
+        <p className="empty-notice">Feed unreachable — showing last known local messages.</p>
+      )}
       <form onSubmit={handleBroadcast} className="sub-form">
         <div className="form-row">
           <select value={topic} onChange={e => setTopic(e.target.value)} title="Target Gossipsub topic">

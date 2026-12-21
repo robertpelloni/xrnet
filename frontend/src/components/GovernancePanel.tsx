@@ -20,20 +20,32 @@ export const GovernancePanel: React.FC<GovernancePanelProps> = ({
     e.preventDefault();
     setStatus('Submitting metric to governance consensus...');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/governance/neutrality`, {
+      // Backend NeutralityMetric: { peer_id, score, completed_tasks, disputed_tasks, uptime_ratio }.
+      // UI collects hrs/stake/resolved, so translate here; score is recomputed server-side.
+      const uptimeHours = parseInt(uptime) || 0;
+      const res = await fetch(`${API_BASE_URL}/api/governance/register_metric`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           peer_id: peerId,
-          uptime_hours: parseInt(uptime) || 0,
-          stake_amount: parseFloat(stake) || 0,
-          disputes_resolved: parseInt(disputesResolved) || 0
+          score: 0,
+          completed_tasks: parseInt(disputesResolved) || 0,
+          disputed_tasks: 0,
+          uptime_ratio: Math.min(Math.max(uptimeHours / 720, 0), 1)
         })
       });
-      const data = await res.json();
-      setStatus(`Neutrality metric recorded! Calculated Score: ${(data.calculated_score * 100).toFixed(1)}%`);
+      if (!res.ok) {
+        setStatus('Metric rejected by backend (no score returned). Nothing was recorded.');
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (!data || data.error || typeof data.score !== 'number') {
+        setStatus('Metric rejected by backend (no score returned). Nothing was recorded.');
+      } else {
+        setStatus(`Neutrality metric recorded! Calculated Score: ${(data.score * 100).toFixed(1)}%`);
+      }
     } catch {
-      setStatus('Metric recorded locally in neutrality pool.');
+      setStatus('Metric failed: backend unreachable, nothing was recorded.');
     }
   };
 
@@ -64,7 +76,7 @@ export const GovernancePanel: React.FC<GovernancePanelProps> = ({
             <input type="number" value={uptime} onChange={e => setUptime(e.target.value)} />
           </div>
           <div>
-            <label>Stake (BOB)</label>
+            <label title="Not sent to the backend in this build — NeutralityMetric carries no stake field">Stake (BOB, display-only)</label>
             <input type="number" value={stake} onChange={e => setStake(e.target.value)} />
           </div>
           <div>
@@ -72,7 +84,7 @@ export const GovernancePanel: React.FC<GovernancePanelProps> = ({
             <input type="number" value={disputesResolved} onChange={e => setDisputesResolved(e.target.value)} />
           </div>
         </div>
-        <button type="submit" className="action-button" title="Publish reputation and stake proof to governance quorum">
+        <button type="submit" className="action-button" title="Publish neutrality metric (uptime + resolved; stake is display-only in this build)">
           Register Neutrality Metric
         </button>
       </form>

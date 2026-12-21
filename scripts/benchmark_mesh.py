@@ -6,7 +6,7 @@ import sys
 
 def benchmark_mesh():
     print("--- [BENCH] XRNet Mesh Performance Benchmarking ---")
-    api_url = "http://127.0.0.1:8080"
+    api_url = "http://127.0.0.1:3000"
 
     # 1. API Responsiveness
     print("[BENCH] Measuring API latency (100 samples)...")

@@ -37,14 +37,9 @@ export const SocialMatchPanel: React.FC = () => {
         setStatusMsg('Error executing zero-knowledge proof verification.');
       }
     } catch {
-      // Graceful offline fallback simulation
-      setMatchResult({
-        score: 0.78,
-        zk_verified: true,
-        match_count: 1,
-        matches: ['mesh (blinded hash: 6d657368...)']
-      });
-      setStatusMsg(null);
+      // Honest-degraded: never fabricate a compatibility score or ZK proof offline.
+      setMatchResult(null);
+      setStatusMsg('Match failed: backend unreachable, no proof computed.');
     }
   };
 

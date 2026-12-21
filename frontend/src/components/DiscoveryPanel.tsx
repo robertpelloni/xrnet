@@ -20,12 +20,22 @@ export const DiscoveryPanel: React.FC<DiscoveryPanelProps> = ({ profiles, onRefr
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ multiaddr: manualPeer })
       });
+      // No /api/peers/connect route exists in this build, so any 404/empty reply means unsupported.
+      if (!res.ok) {
+        setConnectStatus('Manual dial not supported in this build (no /api/peers/connect route).');
+        return;
+      }
       const data = await res.json();
-      setConnectStatus(data.message || 'Connected to peer multiaddr');
+      if (data.message) {
+        setConnectStatus(data.message);
+      } else {
+        setConnectStatus('Manual dial not supported in this build (no /api/peers/connect route).');
+        return;
+      }
       setManualPeer('');
       if (onRefresh) onRefresh();
     } catch {
-      setConnectStatus('Dial command dispatched to swarm');
+      setConnectStatus('Dial failed: backend unreachable, nothing was sent.');
     }
   };
 

@@ -26,14 +26,24 @@ def step_analysis():
     if not os.path.exists("spatial/models"):
         gaps.append("Missing spatial AI models directory.")
 
-    with open("TODO.md", "a") as f:
-        f.write(f"\n# Protocol Analysis {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
-        for gap in gaps:
-            f.write(f"- [ ] {gap}\n")
-    log("Analysis complete. Updated TODO.md.")
+    # Spam-freeze: only append when a real gap was found, so every boot
+    # does not grow TODO.md with empty headers.
+    if gaps:
+        with open("TODO.md", "a") as f:
+            f.write(f"\n# Protocol Analysis {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n")
+            for gap in gaps:
+                f.write(f"- [ ] {gap}\n")
+        log(f"Analysis complete. Recorded {len(gaps)} gap(s) in TODO.md.")
+    else:
+        log("Analysis complete. No gaps found; TODO.md left untouched.")
 
 def step_documentation():
     log("--- SECTION 4: CORE DOCUMENTATION & VERSIONING ---")
+    # Spam-freeze: every boot must not bump VERSION/CHANGELOG. Only bump on
+    # explicit opt-in so validate_integrity (VERSION string in CHANGELOG) stays green.
+    if os.environ.get("XRNET_ALLOW_VERSION_BUMP") != "1":
+        log("Version bump skipped (set XRNET_ALLOW_VERSION_BUMP=1 to allow).")
+        return
     # Centralized version bump logic
     try:
         with open("VERSION.md", "r") as f:

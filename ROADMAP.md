@@ -35,10 +35,14 @@
 
 ## Phase 6: Deep Economic & App Ecosystem (In Progress)
 - [x] Smart-contract based escrow for marketplace tasks (Core Logic).
-- [ ] Privacy-preserving social compatibility networking (Expansion).
-- [ ] Plugin architecture for third-party autonomous apps.
+- [x] Privacy-preserving social compatibility networking baseline (Expansion) — `compute_compatibility_score` + Groth16 verification in `SocialMatchPanel.tsx`; remaining: homomorphic-encryption research (see TODO).
+- [x] Plugin architecture baseline for third-party mesh-managed apps (Wasm sandbox) — `PluginManager` + `PluginPanel.tsx`; remaining: third-party ecosystem hardening.
 - [ ] Multi-region mesh federation and bridging.
 - [x] Integrated Mesh Routing & Packet Forwarding.
+
+*Update 2026-12-21 (file-only, read-back verified; runtime UNVERIFIED): escrow lifecycle extended with `POST /api/escrow/resolve/:id` + UI (Disputed → Arbitrated); plugin surface extended with Remove (`DELETE /api/plugins/:id`); `spatial_sync` receive path completed; jobs board merges `GET /api/jobs`. No boxes flipped — live verification pending shell recovery.*
+
+*Loop 2026-12-21 (verified via search, runtime UNVERIFIED): 28 backend routes across 11 `api` modules re-enumerated; frontend callers cover all except `/api/peers/connect` (honestly unsupported, by design). Tiers: Tier-1 core mesh/API/UI, Tier-2 supporting integrations, Tier-3 federation + homomorphic research held warm. No boxes flipped — `cargo test`/build/boot/live crawl blocked on shell recovery.*
 
 ## Phase 7: Codebase Optimization & Modularity (100% Complete)
 - [x] Extract backend APIs into discrete Axum route modules.

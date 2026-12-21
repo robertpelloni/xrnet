@@ -43,7 +43,33 @@ export const JobTaskBoard: React.FC = () => {
       setDescription('');
     } catch {
       setJobs(prev => [...prev, newJob]);
-      setPostStatus(`Job '${title}' queued to local mesh board`);
+      setPostStatus(`DHT publish failed (backend unreachable) — '${title}' kept locally only.`);
+    }
+  };
+
+  const handleRefresh = async () => {
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/jobs`);
+      if (!res.ok) {
+        setPostStatus('Refresh failed: backend unreachable, showing local board.');
+        return;
+      }
+      const data: Record<string, string> = await res.json();
+      const remote: Job[] = Object.entries(data).map(([key, val]) => {
+        try {
+          const parsed = JSON.parse(val);
+          return { id: parsed.id || key, title: parsed.title || key, reward: parsed.reward || 0, status: parsed.status || 'Open', description: parsed.description || '' };
+        } catch {
+          return { id: key, title: key, reward: 0, status: 'Open', description: val };
+        }
+      });
+      setJobs(prev => {
+        const ids = new Set(prev.map(j => j.id));
+        return [...prev, ...remote.filter(j => !ids.has(j.id))];
+      });
+      setPostStatus(remote.length ? `Merged ${remote.length} remote bountie(s) from DHT.` : 'Board is up to date (no remote bounties).');
+    } catch {
+      setPostStatus('Refresh failed: backend unreachable, showing local board.');
     }
   };
 
@@ -55,7 +81,8 @@ export const JobTaskBoard: React.FC = () => {
     <section className="dashboard-card" title="Decentralized DHT-backed freelance task and compute bounties">
       <div className="panel-header-row">
         <h3>Mesh Job & Task Board</h3>
-        <button className="action-button secondary sm" onClick={() => setJobs([...jobs])} title="Fetch recent task postings from Kademlia ring">
+        <span style={{ fontSize: '0.7rem', color: '#f59e0b' }} title="Built-in entries are placeholders until DHT merge">Demo seeds — Refresh merges live bounties</span>
+        <button className="action-button secondary sm" onClick={handleRefresh} title="Fetch recent task postings from Kademlia ring">
           Refresh
         </button>
       </div>
@@ -102,7 +129,7 @@ export const JobTaskBoard: React.FC = () => {
             <div className="job-footer">
               <span className={`badge ${job.status.toLowerCase()}`}>{job.status}</span>
               {job.status === 'Open' && (
-                <button className="action-button secondary sm" onClick={() => handleAccept(job.id)} title="Claim task and lock escrow funds">
+                <button className="action-button secondary sm" onClick={() => handleAccept(job.id)} title="Mark task accepted locally (no on-chain escrow lock in this build)">
                   Accept Task
                 </button>
               )}

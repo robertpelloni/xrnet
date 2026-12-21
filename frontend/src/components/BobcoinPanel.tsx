@@ -11,10 +11,22 @@ export const BobcoinPanel: React.FC = () => {
   const fetchBalance = async () => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/bobcoin/balance/${account}`);
-      const data = await res.json();
+      if (!res.ok) {
+        setBalance(null);
+        setTxStatus('Backend unreachable or no consensus node — no balance to show.');
+        return;
+      }
+      const data = await res.json().catch(() => null);
+      if (!data || data.error || data.balance === undefined) {
+        setBalance(null);
+        setTxStatus('Backend unreachable or no consensus node — no balance to show.');
+        return;
+      }
       setBalance(data.balance);
     } catch {
-      setBalance(100.0);
+      // Honest-degraded: backend unreachable, never show demo funds as real.
+      setBalance(null);
+      setTxStatus('Backend unreachable — showing no balance.');
     }
   };
 
@@ -22,15 +34,21 @@ export const BobcoinPanel: React.FC = () => {
     e.preventDefault();
     setTxStatus('Broadcasting transfer...');
     try {
-      const res = await fetch(`${API_BASE_URL}/api/bobcoin/transfer`, {
+      const res = await fetch(`${API_BASE_URL}/api/bobcoin/process`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sender: account, recipient, amount: parseFloat(amount) || 0 })
       });
       const data = await res.json();
-      setTxStatus(`Transfer confirmed: ${data.tx_hash || 'tx_success'}`);
+      if (data.error) {
+        setTxStatus(`Transfer failed: ${data.error} (consensus node unreachable?)`);
+      } else if (data.tx_hash) {
+        setTxStatus(`Transfer confirmed: ${data.tx_hash}`);
+      } else {
+        setTxStatus('Process returned without confirmation (no tx hash) — verify before resending.');
+      }
     } catch {
-      setTxStatus(`Transfer dispatched for ${amount} BOB to ${recipient}`);
+      setTxStatus('Transfer failed: backend unreachable, nothing was sent.');
     }
   };
 

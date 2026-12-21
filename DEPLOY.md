@@ -1,6 +1,6 @@
 # XRNet Deployment & Rollout Guide
 
-This guide provides definitive instructions for deploying XRNet v0.1.33+ across diverse hardware and mesh environments.
+This guide provides definitive instructions for deploying XRNet v0.1.164+ across diverse hardware and mesh environments.
 
 ## 1. Production Requirements
 

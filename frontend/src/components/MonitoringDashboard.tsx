@@ -24,6 +24,9 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
   const [sparklineHistory, setSparklineHistory] = useState<number[]>([15, 22, 18, 30, 25, 34, 28, 40, 36, 42]);
   const [isRefreshing, setIsRefreshing] = useState<boolean>(false);
   const [pollIntervalMs, setPollIntervalMs] = useState<number>(3000);
+  // Backend telemetry is synthetic (uptime-derived rates, hardcoded loopback peers):
+  // seed values below are demo until the first successful /api/telemetry fetch.
+  const [hasLiveData, setHasLiveData] = useState<boolean>(false);
 
   const [peerLatencies, setPeerLatencies] = useState<{ peer: string; rtt_ms: number; status?: string }[]>([]);
 
@@ -33,6 +36,7 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
       const res = await fetch(`${API_BASE_URL}/api/telemetry`);
       if (res.ok) {
         const data = await res.json();
+        setHasLiveData(true);
         setRouteCount(data.peers ?? peers);
         if (data.active_routes !== undefined) setActiveRoutesCount(data.active_routes);
         if (data.packet_rate) {
@@ -68,7 +72,7 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
   return (
     <section className="dashboard-card" title="Cluster-wide routing topology, latency telemetry, and neutrality index">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-        <h3 style={{ margin: 0 }}>Fleet Telemetry & Observability</h3>
+        <h3 style={{ margin: 0 }}>Fleet Telemetry & Observability {!hasLiveData && <span style={{ fontSize: '0.65rem', color: '#f59e0b' }}>(Demo)</span>}</h3>
         <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
           <select
             value={pollIntervalMs}
@@ -113,8 +117,8 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
       </div>
 
       <div style={{ display: 'flex', justifyContent: 'space-between', padding: '6px 12px', background: 'rgba(30, 41, 59, 0.5)', borderRadius: '6px', margin: '8px 0', fontSize: '0.8rem' }}>
-        <div title="Packet transit delay jitter across current mesh paths">
-          <span style={{ color: '#94a3b8' }}>Transit Jitter: </span>
+        <div title="Packet transit delay jitter across current mesh paths (simulated from node uptime)">
+          <span style={{ color: '#94a3b8' }}>Transit Jitter (Sim): </span>
           <span style={{ color: '#38bdf8', fontWeight: 600 }}>{jitterMs.toFixed(2)} ms</span>
         </div>
         <div title="Percentage of dropped or expired packets across mesh hops">
@@ -125,7 +129,7 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
 
       <div className="telemetry-bar-container">
         <div className="telemetry-label-row">
-          <label title="Throughput in packets/sec routed through mesh overlay">Mesh Routing Rate:</label>
+          <label title="Throughput in packets/sec routed through mesh overlay (simulated from node uptime)">Mesh Routing Rate (Sim):</label>
           <span>{packetRate} pkts/s</span>
         </div>
         <div className="sparkline-bar-chart" title="Real-time packet throughput history">
@@ -142,7 +146,7 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
 
       <div className="telemetry-bar-container">
         <div className="telemetry-label-row">
-          <label title="Weighted neutrality index guaranteeing censorship resistance">Global Neutrality Index:</label>
+          <label title="Weighted neutrality index guaranteeing censorship resistance (currently a fixed backend placeholder)">Global Neutrality Index (Sim):</label>
           <span style={{ color: '#4ade80', fontWeight: 'bold' }}>{(neutrality * 100).toFixed(1)}%</span>
         </div>
         <div className="meter-track">
@@ -152,7 +156,7 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
 
       <div className="fleet-grid">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <h4>Peer Telemetry & Latency</h4>
+          <h4>Peer Telemetry & Latency (Sim feed)</h4>
           {uptimeSeconds > 0 && (
             <span style={{ fontSize: '0.75rem', color: '#64748b' }} title="Node uptime in current process lifecycle">
               Up: {Math.floor(uptimeSeconds / 60)}m {uptimeSeconds % 60}s
@@ -176,7 +180,7 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
             ))}
           </div>
         ) : (
-          <p className="empty-notice">Local node operating in standalone swarm (fleet telemetry active on loopback).</p>
+          <p className="empty-notice">{hasLiveData ? 'Local node operating in standalone swarm (no remote peers reporting).' : 'No telemetry yet — backend unreachable, showing seeded demo values.'}</p>
         )}
       </div>
     </section>

@@ -64,6 +64,8 @@ pub async fn run_mesh(
             let update_topic = gossipsub::IdentTopic::new("xrnet-route-update");
 
             gossipsub.subscribe(&update_topic)?;
+            // Subscribe to the spatial sync topic so BroadcastSpatialUpdate actually arrives
+            gossipsub.subscribe(&gossipsub::IdentTopic::new("spatial_sync"))?;
 
             Ok(MyBehaviour {
                 ping: ping::Behaviour::default(),
@@ -230,6 +232,12 @@ pub async fn run_mesh(
                                 // Packet is not for us right now; discard based on topic dedup or silence errors
                                 // println!("[ROUTE/SKIP] Packet not for us right now: dest={} next_hop={} local={}", packet.destination, packet.next_hop, my_id);
                             }
+                        }
+                    } else if topic == "spatial_sync" {
+                        // Receive path for BroadcastSpatialUpdate: store peer splats for get_all_splats.
+                        if let Ok(update) = serde_json::from_slice::<crate::spatial::SpatialUpdate>(&message.data) {
+                            let mut mgr = state.spatial_manager.lock().unwrap();
+                            mgr.receive_network_update(update);
                         }
                     } else {
                         println!("[PROTOCOL] Got gossipsub message on topic: {} (len={})", topic, message.data.len());

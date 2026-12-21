@@ -81,28 +81,72 @@ export const SpatialViewer: React.FC<SpatialViewerProps> = ({
     };
   }, []);
 
-  const handleSyncAnchor = async () => {
+  useEffect(() => {
+    refreshMeshSplats();
+  }, []);
+
+  const [meshSplats, setMeshSplats] = useState<number | null>(null);
+
+  // Points below are a 350-point local sim until /api/spatial/splats answers.
+  const refreshMeshSplats = async () => {
     try {
-      await fetch(`${API_BASE_URL}/api/messages/send`, {
+      const res = await fetch(`${API_BASE_URL}/api/spatial/splats`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (Array.isArray(data.splats)) setMeshSplats(data.splats.length);
+    } catch {
+      // Backend unreachable — keep local sim.
+    }
+  };
+
+  const handleSyncAnchor = async () => {
+    // "Add 3D Splat" stores a real anchor-labeled splat via /api/spatial/upload,
+    // then broadcasts the anchor on the spatial_sync topic. Each leg reports honestly.
+    try {
+      const now = Date.now();
+      const splat = {
+        id: `anchor-${now}`,
+        position: [(Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4, (Math.random() - 0.5) * 4],
+        color: [56, 189, 248, 255],
+        scale: [1, 1, 1],
+        rotation: [0, 0, 0, 1],
+        semantic_label: activeAnchor
+      };
+      const up = await fetch(`${API_BASE_URL}/api/spatial/upload`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(splat)
+      });
+      if (!up.ok) {
+        alert(`Splat upload failed: backend unreachable, anchor [${activeAnchor}] kept locally.`);
+        return;
+      }
+      const res = await fetch(`${API_BASE_URL}/api/messages/send`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           topic: 'spatial_sync',
-          content: JSON.stringify({ anchor: activeAnchor, timestamp: Date.now() }),
-          message: JSON.stringify({ anchor: activeAnchor, timestamp: Date.now() })
+          content: JSON.stringify({ anchor: activeAnchor, timestamp: now }),
+          message: JSON.stringify({ anchor: activeAnchor, timestamp: now })
         })
       });
-      alert(`Synchronized spatial anchor [${activeAnchor}] across Gossipsub swarm.`);
+      if (!res.ok) {
+        alert(`Splat stored, but swarm broadcast failed: backend unreachable for anchor [${activeAnchor}].`);
+        refreshMeshSplats();
+        return;
+      }
+      alert(`Added 3D splat + synchronized anchor [${activeAnchor}] across Gossipsub swarm.`);
+      refreshMeshSplats();
     } catch {
-      alert(`Spatial anchor [${activeAnchor}] registered.`);
+      alert(`Sync failed: backend unreachable, anchor [${activeAnchor}] kept locally.`);
     }
   };
 
   return (
     <div className="spatial-viewer-container" title="3D Gaussian Splatting environmental cloud rendering and spatial anchoring">
       <div className="spatial-header-bar">
-        <span><strong>State:</strong> Mesh Synchronized</span>
-        <span className="point-stat">Point Entities: {pointCount}</span>
+        <span><strong>State:</strong> Local Preview (Sim){meshSplats !== null && ` · Mesh splats: ${meshSplats}`}</span>
+        <span className="point-stat">Point Entities: {pointCount} (sim)</span>
       </div>
       <div className="splat-controls">
         <input

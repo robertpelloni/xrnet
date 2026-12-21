@@ -1,5 +1,5 @@
 use axum::{
-    extract::Json,
+    extract::{Json, Path},
     routing::{get, post},
     Router,
 };
@@ -42,6 +42,20 @@ pub fn routes(state: Arc<AppState>) -> Router {
                     }
 
                     Json(json!({ "status": "sent to protocol swarm" }))
+                }
+            }
+        }))
+        .route("/api/dht/get/:key", get({
+            let s = Arc::clone(&state);
+            move |Path(key): Path<String>| async move {
+                // Truthful read-back over locally cached maps first (profiles, then jobs).
+                // Returns 404-style JSON when the key is unknown so callers stop masking misses as success.
+                if let Some(v) = s.profiles.lock().unwrap().get(&key).cloned() {
+                    Json(json!({ "key": key, "value": v, "source": "profiles" }))
+                } else if let Some(v) = s.jobs.lock().unwrap().get(&key).cloned() {
+                    Json(json!({ "key": key, "value": v, "source": "jobs" }))
+                } else {
+                    Json(json!({ "key": key, "value": null, "error": "not_found" }))
                 }
             }
         }))

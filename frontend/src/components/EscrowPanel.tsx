@@ -17,12 +17,14 @@ export const EscrowPanel: React.FC = () => {
         body: JSON.stringify({ payer, payee, amount: parseFloat(amount) || 0 })
       });
       const data = await response.json();
-      setEscrowStatus(`Created escrow #${data.escrow_id}`);
-      if (data.escrow_id) {
-        setManageEscrowId(data.escrow_id);
+      if (!data.escrow_id) {
+        setEscrowStatus('Create failed: backend rejected the request.');
+        return;
       }
+      setEscrowStatus(`Created escrow #${data.escrow_id}`);
+      setManageEscrowId(data.escrow_id);
     } catch {
-      setEscrowStatus(`Escrow transaction submitted for ${amount} BOB`);
+      setEscrowStatus('Create failed: backend unreachable, nothing was recorded.');
     }
   };
 
@@ -33,7 +35,7 @@ export const EscrowPanel: React.FC = () => {
       const data = await res.json();
       setEscrowStatus(data.success ? `Escrow #${manageEscrowId} funded successfully.` : `Failed to fund escrow #${manageEscrowId}`);
     } catch {
-      setEscrowStatus(`Escrow #${manageEscrowId} funded (standalone mode).`);
+      setEscrowStatus(`Fund failed: backend unreachable, #${manageEscrowId} unchanged.`);
     }
   };
 
@@ -44,7 +46,7 @@ export const EscrowPanel: React.FC = () => {
       const data = await res.json();
       setEscrowStatus(data.success ? `Escrow #${manageEscrowId} released to payee.` : `Failed to release escrow #${manageEscrowId}`);
     } catch {
-      setEscrowStatus(`Escrow #${manageEscrowId} released to payee (standalone mode).`);
+      setEscrowStatus(`Release failed: backend unreachable, #${manageEscrowId} unchanged.`);
     }
   };
 
@@ -59,7 +61,24 @@ export const EscrowPanel: React.FC = () => {
         setEscrowStatus(`Dispute failed: ${data.error || 'Unknown error'}`);
       }
     } catch {
-      setEscrowStatus(`Escrow #${manageEscrowId} submitted for arbitration.`);
+      setEscrowStatus(`Dispute failed: backend unreachable, #${manageEscrowId} unchanged.`);
+    }
+  };
+
+  const handleResolveEscrow = async (releaseToPayee: boolean) => {
+    if (!manageEscrowId) return;
+    try {
+      const res = await fetch(`${API_BASE_URL}/api/escrow/resolve/${manageEscrowId}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ release_to_payee: releaseToPayee })
+      });
+      const data = await res.json();
+      setEscrowStatus(data.success
+        ? `Escrow #${manageEscrowId} arbitrated (${releaseToPayee ? 'released to payee' : 'refunded to payer'}).`
+        : `Resolve failed: contract is not in Disputed state.`);
+    } catch {
+      setEscrowStatus(`Resolve failed: backend unreachable, #${manageEscrowId} unchanged.`);
     }
   };
 
@@ -108,7 +127,7 @@ export const EscrowPanel: React.FC = () => {
             style={{ fontSize: '0.8rem' }}
           />
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '0.4rem' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr 1fr', gap: '0.4rem' }}>
           <button
             type="button"
             className="action-button secondary sm"
@@ -132,6 +151,22 @@ export const EscrowPanel: React.FC = () => {
             title="Escalate dispute to the highest-neutrality arbitrator"
           >
             Dispute
+          </button>
+          <button
+            type="button"
+            className="action-button secondary sm"
+            onClick={() => handleResolveEscrow(true)}
+            title="Arbitrate disputed contract: release to payee"
+          >
+            Resolve+
+          </button>
+          <button
+            type="button"
+            className="action-button secondary sm"
+            onClick={() => handleResolveEscrow(false)}
+            title="Arbitrate disputed contract: refund to payer"
+          >
+            Resolve−
           </button>
         </div>
       </div>

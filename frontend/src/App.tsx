@@ -25,7 +25,7 @@ interface SystemStatus {
 
 function App() {
   const [status, setStatus] = useState('Initializing...')
-  const [version, setVersion] = useState('0.1.112')
+  const [version, setVersion] = useState('0.1.164')
   const [peers, setPeers] = useState(0)
   const [network, setNetwork] = useState('Initializing')
   const [neutrality, setNeutrality] = useState(1.0)
@@ -84,15 +84,20 @@ function App() {
     if (!alias) return
 
     try {
-      await fetch(`${API_BASE_URL}/api/dht/put`, {
+      const res = await fetch(`${API_BASE_URL}/api/dht/put`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: `profile:${peerId || 'local'}`, value: alias })
       })
+      if (!res.ok) {
+        alert('Profile publish failed: backend unreachable, nothing was stored.')
+        return
+      }
       alert(`Profile alias '${alias}' published to DHT ring.`)
       fetchProfiles()
     } catch (error) {
       console.error('Profile publish failed:', error)
+      alert('Profile publish failed: backend unreachable, nothing was stored.')
     }
   }
 
@@ -100,15 +105,19 @@ function App() {
     e.preventDefault()
     if (!userFeedback) return
     try {
-      await fetch(`${API_BASE_URL}/api/system/feedback`, {
+      const res = await fetch(`${API_BASE_URL}/api/system/feedback`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ feedback: userFeedback })
       })
+      if (!res.ok) {
+        alert('Feedback failed: backend unreachable, nothing was stored.')
+        return
+      }
       setUserFeedback('')
       alert("Feedback recorded to mesh DHT feedback pool.")
     } catch {
-      alert("Feedback saved locally.")
+      alert("Feedback failed: backend unreachable, nothing was stored.")
     }
   }
 
@@ -126,7 +135,7 @@ function App() {
         setProtocolOutput(`Protocol Failed: ${data.message || data.stderr}`)
       }
     } catch {
-      setProtocolOutput('Protocol triggered on local backend.')
+      setProtocolOutput('Protocol failed: backend unreachable, nothing was triggered.')
     } finally {
       setIsSyncing(false)
       fetchStatus()
@@ -206,7 +215,7 @@ function App() {
             <p>Real-time 3D Gaussian Splatting point clouds, LIDAR mapping, and decentralized spatial anchors</p>
           </div>
           <div className="spatial-full-container">
-            <SpatialViewer semanticAnchor="Active (LWM)" />
+            <SpatialViewer semanticAnchor="Standby (LWM stub — no model loaded)" />
           </div>
         </div>
 

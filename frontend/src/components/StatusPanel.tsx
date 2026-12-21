@@ -33,10 +33,14 @@ export const StatusPanel: React.FC<StatusPanelProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({})
       });
-      const data = await res.json();
-      setShutdownStatus(data.message || "Shutdown signal accepted.");
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setShutdownStatus(`Shutdown failed: ${data.error || 'backend rejected the request, nothing was stopped.'}`);
+      } else {
+        setShutdownStatus(data.message || "Shutdown signal accepted.");
+      }
     } catch {
-      setShutdownStatus("Backend daemon shutdown signal dispatched.");
+      setShutdownStatus("Shutdown failed: backend unreachable, nothing was sent.");
     }
   };
 

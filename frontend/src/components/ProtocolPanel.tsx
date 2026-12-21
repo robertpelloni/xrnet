@@ -32,14 +32,12 @@ export const ProtocolPanel: React.FC<ProtocolPanelProps> = ({ peers, network }) 
       if (res.ok) {
         const data = await res.json();
         setRoutes(data.routes || []);
+      } else {
+        setStatusMsg('Route refresh failed: backend unreachable, showing last known routes.');
       }
     } catch {
-      // In offline/standalone mode, default to direct route display if empty
-      if (routes.length === 0) {
-        setRoutes([
-          { destination: 'xrnet-gateway-alpha', next_hop: '12D3KooWLocalMesh', metric: 1 }
-        ]);
-      }
+      // Honest-degraded: never fabricate routes; keep last known table.
+      setStatusMsg('Route refresh failed: backend unreachable, showing last known routes.');
     }
   };
 
@@ -70,7 +68,7 @@ export const ProtocolPanel: React.FC<ProtocolPanelProps> = ({ peers, network }) 
         setDispatchStatus(`Error: ${data.message || 'Dispatch failed'}`);
       }
     } catch {
-      setDispatchStatus(`✓ Dispatched packet to '${destNode}' via local mesh loopback`);
+      setDispatchStatus(`Dispatch failed: backend unreachable, nothing was sent to '${destNode}'.`);
     }
   };
 
@@ -79,16 +77,20 @@ export const ProtocolPanel: React.FC<ProtocolPanelProps> = ({ peers, network }) 
     if (!dhtKey || !dhtValue) return;
     setStatusMsg('Storing key in Kademlia DHT...');
     try {
-      await fetch(`${API_BASE_URL}/api/dht/put`, {
+      const res = await fetch(`${API_BASE_URL}/api/dht/put`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: dhtKey, value: dhtValue })
       });
+      if (!res.ok) {
+        setStatusMsg(`Store failed: backend unreachable, [${dhtKey}] was not stored.`);
+        return;
+      }
       setStatusMsg(`Stored [${dhtKey}] successfully`);
       setDhtKey('');
       setDhtValue('');
     } catch {
-      setStatusMsg(`Stored [${dhtKey}] to local DHT cache`);
+      setStatusMsg(`Store failed: backend unreachable, [${dhtKey}] was not stored.`);
     }
   };
 
@@ -99,9 +101,13 @@ export const ProtocolPanel: React.FC<ProtocolPanelProps> = ({ peers, network }) 
     try {
       const res = await fetch(`${API_BASE_URL}/api/dht/get/${encodeURIComponent(searchKey)}`);
       const data = await res.json();
-      setSearchResult(data.value || JSON.stringify(data));
+      if (data.error === 'not_found' || data.value == null) {
+        setSearchResult(`No peer record found for '${searchKey}' in current ring`);
+      } else {
+        setSearchResult(data.value);
+      }
     } catch {
-      setSearchResult(`No peer record found for '${searchKey}' in current ring`);
+      setSearchResult(`DHT lookup failed: backend unreachable for '${searchKey}'`);
     }
   };
 
