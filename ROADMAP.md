@@ -48,7 +48,9 @@
 
 *Loop 2026-12-22 P2-gap implementation (read-back verified, runtime UNVERIFIED — shell down, no `cargo test`/build/boot): neutrality now computed as mean arbitrator score (`1.0` preserved single-node); `zk_verified` derived from actual verification outcome; new-peer prior neutral `0.5`; loopback dispatch message honest; stake decision documented (no field by design). No boxes flipped — live verification + commit pending shell recovery.*
 
-*Loop 2026-12-22 escalated-shell verification (verified live: `cargo test` 20+1 passed, vite build exit 0, full route/write roundtrips OK, computed neutrality `0.933…` live on status+telemetry, graceful shutdown + ports freed): P2-gap fixes confirmed at runtime — no new gaps, no boxes flipped. Tiers unchanged: Tier-1 core mesh/API/UI, Tier-2 supporting integrations, Tier-3 federation + homomorphic research held warm. Remaining: Edge browser-listener crawl + Muse.ai sweep (blocked: no audit tab, no verified project thread).*
+*Loop 2026-12-22 escalated-shell verification (verified live: `cargo test` 20+1 passed, vite build exit 0, full route/write roundtrips OK, computed neutrality `0.933…` live on status+telemetry, graceful shutdown + ports freed): P2-gap fixes confirmed at runtime — no new gaps, no boxes flipped. Tiers unchanged: Tier-1 core mesh/API/UI, Tier-2 supporting integrations, Tier-3 federation + homomorphic research held warm. Remaining: Edge browser-listener crawl done this pass (dedicated audit tab, SERIOUS=0) — Muse.ai sweep still blocked (no verified project thread).*
+
+*Loop 2026-12-22 dual-agent E2E (verified live): dedicated Edge audit tab with listeners caught a real P0 — `localhost` API host hit a foreign squatter on `::1:3000` (CORS failures on every panel fetch); fixed to `127.0.0.1`, re-audit clean (178 events, 0 serious). No boxes flipped — Tier-1 core mesh/API/UI confirmed live in a real browser.*
 
 ## Phase 7: Codebase Optimization & Modularity (100% Complete)
 - [x] Extract backend APIs into discrete Axum route modules.
