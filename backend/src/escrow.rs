@@ -46,8 +46,10 @@ impl EscrowManager {
 
     pub fn fund(&mut self, id: &str) -> bool {
         if let Some(tx) = self.transactions.get_mut(id) {
-            tx.status = EscrowStatus::Funded;
-            return true;
+            if tx.status == EscrowStatus::Pending {
+                tx.status = EscrowStatus::Funded;
+                return true;
+            }
         }
         false
     }
@@ -81,5 +83,44 @@ impl EscrowManager {
             }
         }
         false
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn funded_manager() -> (EscrowManager, String) {
+        let mut m = EscrowManager::new();
+        let id = m.create_transaction("payer".to_string(), "payee".to_string(), 1.0);
+        assert!(m.fund(&id));
+        (m, id)
+    }
+
+    #[test]
+    fn test_fund_only_pending() {
+        let mut m = EscrowManager::new();
+        let id = m.create_transaction("a".to_string(), "b".to_string(), 5.0);
+        assert!(m.fund(&id));
+        // Second fund must not rewind state.
+        assert!(!m.fund(&id));
+        assert!(!m.fund("missing-id"));
+    }
+
+    #[test]
+    fn test_full_lifecycle() {
+        let (mut m, id) = funded_manager();
+        assert!(m.dispute(&id, "arbiter".to_string()));
+        // Disputed escrow cannot be funded or disputed again.
+        assert!(!m.fund(&id));
+        assert!(!m.dispute(&id, "arbiter".to_string()));
+        assert!(m.resolve_dispute(&id, true));
+        assert_eq!(
+            m.transactions.get(&id).unwrap().status,
+            EscrowStatus::Arbitrated(true)
+        );
+        // Terminal states stay terminal.
+        assert!(!m.fund(&id));
+        assert!(!m.release(&id));
     }
 }

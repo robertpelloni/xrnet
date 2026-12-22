@@ -58,7 +58,11 @@ pub fn routes(state: Arc<AppState>) -> Router {
                 if let Some(best_arbitrator) = arbitrator_id {
                     let mut escrow = s.escrow_manager.lock().unwrap();
                     let success = escrow.dispute(&id, best_arbitrator.clone());
-                    Json(json!({ "success": success, "arbitrator": best_arbitrator }))
+                    if success {
+                        Json(json!({ "success": success, "arbitrator": best_arbitrator }))
+                    } else {
+                        Json(json!({ "success": success, "arbitrator": best_arbitrator, "error": "Escrow is not in Funded state (already disputed, resolved, or unknown id)" }))
+                    }
                 } else {
                     Json(json!({ "success": false, "error": "No neutral arbitrator available" }))
                 }

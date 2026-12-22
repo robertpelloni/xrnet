@@ -1,6 +1,6 @@
 # CHANGELOG: xrnet
 
-## [Unreleased] (read-back verified + runtime VERIFIED live 2026-12-21: cargo 18+1 passed, vite build exit 0, backend boot + route/write roundtrips OK)
+## [Unreleased] (read-back verified + runtime VERIFIED live 2026-12-22: cargo 20+1 passed, vite build exit 0, backend boot + route/write roundtrips OK)
 ### Added
 - `GET /api/dht/get/:key` over profiles/jobs maps with explicit `not_found` JSON; `ProtocolPanel.tsx` handles it honestly.
 - `POST /api/escrow/resolve/:id` wiring existing `resolve_dispute` (Disputed → Arbitrated) + `EscrowPanel.tsx` Resolve+/Resolve− buttons.
@@ -12,6 +12,7 @@
 - Honest-degraded failure paths (no more fabricated success): Bobcoin `/process` (confirms only on real `tx_hash`) + balance, governance register/metric+score, manual dial unsupported, DHT lookup/store, escrow fund/release/dispute, swarm broadcast, ZK match (no fake 78%), Wasm exec/register (no fake `42`, `res.ok` checked), shutdown (`res.ok` checked before success message; non-JSON safely handled), feedback (`res.ok` checked before success alert), profile publish, protocol trigger, DV routes refresh (no fake gateway entry), packet dispatch, telemetry empty-state (demo values labeled until live), mesh feed empty-state (labels unreachable vs genuinely empty); `(Sim)`/`(Demo)`/display-only labels on synthetic telemetry, spatial preview, seeded jobs, unused stake input, and local-only task accept.
 - Loop 2026-12-21 parity/affordance pass (read-back verified, runtime UNVERIFIED): `BobcoinPanel.tsx` balance now checks `res.ok` + safe JSON before showing funds; `GovernancePanel.tsx` metric checks `res.ok` + safe JSON and submit tooltip admits stake display-only; `DEPLOY.md` guide version synced to canonical `0.1.164`.
 - Loop 2026-12-21 transfer-guard pass (read-back verified, runtime UNVERIFIED): `BobcoinPanel.tsx` transfer now checks `res.ok` + safe JSON (null-safe) before reading `tx_hash`.
+- Loop 2026-12-22 escrow hardening (verified live): `EscrowManager::fund` only transitions Pending → Funded (double-fund/missing return false); dispute on non-Funded returns explicit error JSON; 2 new unit tests (`test_fund_only_pending`, `test_full_lifecycle`) — cargo 20 unit + 1 integration passed.
 ### Notes
 - No version bump and no commits: live checks (`cargo test`, `tsc`/vite build, boot + route probes) were blocked on shell recovery; escalated shell now works for git, `cargo test` re-attempted this pass (see HANDOFF).
 - Loop 2026-12-21 (verified via search, runtime UNVERIFIED): 28 backend routes / 11 `api` modules, frontend caller coverage except `/api/peers/connect` (honestly unsupported); zero `TODO|FIXME|stub` outside intentional LWM stub label; `GET :3000/api/status` refused os 10061 (verified, backend NOT live); CDP `:9222/json/list` approval-blocked headless (unknown). Tiers: Tier-1 core, Tier-2 supporting, Tier-3 held warm.
