@@ -25,7 +25,11 @@ export const DiscoveryPanel: React.FC<DiscoveryPanelProps> = ({ profiles, onRefr
         setConnectStatus('Manual dial not supported in this build (no /api/peers/connect route).');
         return;
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setConnectStatus('Dial failed: backend unreachable, nothing was sent.');
+        return;
+      }
       if (data.message) {
         setConnectStatus(data.message);
       } else {

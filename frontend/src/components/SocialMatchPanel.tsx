@@ -25,7 +25,12 @@ export const SocialMatchPanel: React.FC = () => {
         })
       });
       if (response.ok) {
-        const data = await response.json();
+        const data = await response.json().catch(() => null);
+        if (!data) {
+          setMatchResult(null);
+          setStatusMsg('Match failed: backend unreachable, no proof computed.');
+          return;
+        }
         setMatchResult({
           score: data.score ?? 0,
           zk_verified: !!data.zk_verified,

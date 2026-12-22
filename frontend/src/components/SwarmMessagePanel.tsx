@@ -21,7 +21,11 @@ export const SwarmMessagePanel: React.FC = () => {
     try {
       const res = await fetch(`${API_BASE_URL}/api/messages/recent`);
       if (res.ok) {
-        const data = await res.json();
+        const data = await res.json().catch(() => null);
+        if (!data) {
+          setFeedLive(false);
+          return;
+        }
         const list = Array.isArray(data) ? data : (data.messages || []);
         setRecentMessages(list);
         setFeedLive(true);

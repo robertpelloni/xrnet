@@ -32,11 +32,16 @@ export const JobTaskBoard: React.FC = () => {
     };
 
     try {
-      await fetch(`${API_BASE_URL}/api/dht/put`, {
+      const res = await fetch(`${API_BASE_URL}/api/dht/put`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: `job:${newJob.id}`, value: JSON.stringify(newJob) })
       });
+      if (!res.ok) {
+        setJobs(prev => [...prev, newJob]);
+        setPostStatus(`DHT publish failed (backend unreachable) — '${title}' kept locally only.`);
+        return;
+      }
       setJobs(prev => [...prev, newJob]);
       setPostStatus(`Job '${title}' published with ${reward} BOB reward`);
       setTitle('');
@@ -54,7 +59,11 @@ export const JobTaskBoard: React.FC = () => {
         setPostStatus('Refresh failed: backend unreachable, showing local board.');
         return;
       }
-      const data: Record<string, string> = await res.json();
+      const data: Record<string, string> | null = await res.json().catch(() => null);
+      if (!data) {
+        setPostStatus('Refresh failed: backend unreachable, showing local board.');
+        return;
+      }
       const remote: Job[] = Object.entries(data).map(([key, val]) => {
         try {
           const parsed = JSON.parse(val);

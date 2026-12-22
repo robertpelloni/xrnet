@@ -16,9 +16,9 @@ export const EscrowPanel: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ payer, payee, amount: parseFloat(amount) || 0 })
       });
-      const data = await response.json();
-      if (!data.escrow_id) {
-        setEscrowStatus('Create failed: backend rejected the request.');
+      const data = await response.json().catch(() => null);
+      if (!response.ok || !data?.escrow_id) {
+        setEscrowStatus(!data ? 'Create failed: backend unreachable, nothing was recorded.' : 'Create failed: backend rejected the request.');
         return;
       }
       setEscrowStatus(`Created escrow #${data.escrow_id}`);
@@ -32,8 +32,12 @@ export const EscrowPanel: React.FC = () => {
     if (!manageEscrowId) return;
     try {
       const res = await fetch(`${API_BASE_URL}/api/escrow/fund/${manageEscrowId}`, { method: 'POST' });
-      const data = await res.json();
-      setEscrowStatus(data.success ? `Escrow #${manageEscrowId} funded successfully.` : `Failed to fund escrow #${manageEscrowId}`);
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setEscrowStatus(`Fund failed: backend unreachable, #${manageEscrowId} unchanged.`);
+        return;
+      }
+      setEscrowStatus(!res.ok || !data.success ? `Failed to fund escrow #${manageEscrowId}${data.error ? `: ${data.error}` : ''}` : `Escrow #${manageEscrowId} funded successfully.`);
     } catch {
       setEscrowStatus(`Fund failed: backend unreachable, #${manageEscrowId} unchanged.`);
     }
@@ -43,8 +47,12 @@ export const EscrowPanel: React.FC = () => {
     if (!manageEscrowId) return;
     try {
       const res = await fetch(`${API_BASE_URL}/api/escrow/release/${manageEscrowId}`, { method: 'POST' });
-      const data = await res.json();
-      setEscrowStatus(data.success ? `Escrow #${manageEscrowId} released to payee.` : `Failed to release escrow #${manageEscrowId}`);
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setEscrowStatus(`Release failed: backend unreachable, #${manageEscrowId} unchanged.`);
+        return;
+      }
+      setEscrowStatus(!res.ok || !data.success ? `Failed to release escrow #${manageEscrowId}${data.error ? `: ${data.error}` : ''}` : `Escrow #${manageEscrowId} released to payee.`);
     } catch {
       setEscrowStatus(`Release failed: backend unreachable, #${manageEscrowId} unchanged.`);
     }
@@ -54,8 +62,12 @@ export const EscrowPanel: React.FC = () => {
     if (!manageEscrowId) return;
     try {
       const res = await fetch(`${API_BASE_URL}/api/escrow/dispute/${manageEscrowId}`, { method: 'POST' });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setEscrowStatus(`Dispute failed: backend unreachable, #${manageEscrowId} unchanged.`);
+        return;
+      }
+      if (res.ok && data.success) {
         setEscrowStatus(`Dispute registered for #${manageEscrowId}. Neutral Arbitrator: ${data.arbitrator}`);
       } else {
         setEscrowStatus(`Dispute failed: ${data.error || 'Unknown error'}`);
@@ -73,10 +85,14 @@ export const EscrowPanel: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ release_to_payee: releaseToPayee })
       });
-      const data = await res.json();
-      setEscrowStatus(data.success
-        ? `Escrow #${manageEscrowId} arbitrated (${releaseToPayee ? 'released to payee' : 'refunded to payer'}).`
-        : `Resolve failed: contract is not in Disputed state.`);
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setEscrowStatus(`Resolve failed: backend unreachable, #${manageEscrowId} unchanged.`);
+        return;
+      }
+      setEscrowStatus(!res.ok || !data.success
+        ? `Resolve failed: ${data.error || 'contract is not in Disputed state.'}`
+        : `Escrow #${manageEscrowId} arbitrated (${releaseToPayee ? 'released to payee' : 'refunded to payer'}).`);
     } catch {
       setEscrowStatus(`Resolve failed: backend unreachable, #${manageEscrowId} unchanged.`);
     }

@@ -35,7 +35,8 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
     try {
       const res = await fetch(`${API_BASE_URL}/api/telemetry`);
       if (res.ok) {
-        const data = await res.json();
+        const data = await res.json().catch(() => null);
+        if (!data) return;
         setHasLiveData(true);
         setRouteCount(data.peers ?? peers);
         if (data.active_routes !== undefined) setActiveRoutesCount(data.active_routes);

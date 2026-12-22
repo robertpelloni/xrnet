@@ -92,7 +92,8 @@ export const SpatialViewer: React.FC<SpatialViewerProps> = ({
     try {
       const res = await fetch(`${API_BASE_URL}/api/spatial/splats`);
       if (!res.ok) return;
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!data) return;
       if (Array.isArray(data.splats)) setMeshSplats(data.splats.length);
     } catch {
       // Backend unreachable — keep local sim.

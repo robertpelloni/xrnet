@@ -30,7 +30,11 @@ export const ProtocolPanel: React.FC<ProtocolPanelProps> = ({ peers, network }) 
     try {
       const res = await fetch(`${API_BASE_URL}/api/routing/routes`);
       if (res.ok) {
-        const data = await res.json();
+        const data = await res.json().catch(() => null);
+        if (!data) {
+          setStatusMsg('Route refresh failed: backend unreachable, showing last known routes.');
+          return;
+        }
         setRoutes(data.routes || []);
       } else {
         setStatusMsg('Route refresh failed: backend unreachable, showing last known routes.');
@@ -60,7 +64,11 @@ export const ProtocolPanel: React.FC<ProtocolPanelProps> = ({ peers, network }) 
           neutrality_threshold: 0.5,
         })
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setDispatchStatus(`Dispatch failed: backend unreachable, nothing was sent to '${destNode}'.`);
+        return;
+      }
       if (res.ok && data.success) {
         setDispatchStatus(`✓ ${data.message}`);
         fetchRoutes();
@@ -100,8 +108,12 @@ export const ProtocolPanel: React.FC<ProtocolPanelProps> = ({ peers, network }) 
     setSearchResult('Querying DHT...');
     try {
       const res = await fetch(`${API_BASE_URL}/api/dht/get/${encodeURIComponent(searchKey)}`);
-      const data = await res.json();
-      if (data.error === 'not_found' || data.value == null) {
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setSearchResult(`DHT lookup failed: backend unreachable for '${searchKey}'`);
+        return;
+      }
+      if (!res.ok || data.error === 'not_found' || data.value == null) {
         setSearchResult(`No peer record found for '${searchKey}' in current ring`);
       } else {
         setSearchResult(data.value);

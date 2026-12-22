@@ -41,7 +41,9 @@ function App() {
     const start = performance.now()
     try {
       const response = await fetch(`${API_BASE_URL}/api/status`)
-      const data: SystemStatus = await response.json()
+      if (!response.ok) return
+      const data: SystemStatus | null = await response.json().catch(() => null)
+      if (!data) return
       const end = performance.now()
       setLatencyMs(Math.round(end - start))
       setPeers(data.peers)
@@ -61,7 +63,8 @@ function App() {
     try {
       const response = await fetch(`${API_BASE_URL}/api/profile`)
       if (response.ok) {
-        const data = await response.json()
+        const data = await response.json().catch(() => null)
+        if (!data) return
         setProfiles(data)
       }
     } catch {
@@ -128,7 +131,15 @@ function App() {
       const response = await fetch(`${API_BASE_URL}/api/system/protocol`, {
         method: 'POST'
       })
-      const data = await response.json()
+      if (!response.ok) {
+        setProtocolOutput('Protocol failed: backend unreachable, nothing was triggered.')
+        return
+      }
+      const data = await response.json().catch(() => null)
+      if (!data) {
+        setProtocolOutput('Protocol failed: backend unreachable, nothing was triggered.')
+        return
+      }
       if (data.status === 'success') {
         setProtocolOutput(`Protocol Executed Successfully:\n${data.stdout}\n${data.stderr}`)
       } else {

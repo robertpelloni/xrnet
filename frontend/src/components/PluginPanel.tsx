@@ -21,7 +21,8 @@ export const PluginPanel: React.FC = () => {
     try {
       const response = await fetch(`${API_BASE_URL}/api/plugins`);
       if (response.ok) {
-        const data = await response.json();
+        const data = await response.json().catch(() => null);
+        if (!data) return;
         const list: PluginManifest[] = data.plugins || [];
         setPlugins(list);
         if (list.length > 0 && !selectedPluginId) {
@@ -69,7 +70,11 @@ export const PluginPanel: React.FC = () => {
         setStatus('Register failed: backend unreachable, nothing was registered.');
         return;
       }
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      if (!data) {
+        setStatus('Register failed: backend unreachable, nothing was registered.');
+        return;
+      }
       if (data.success) {
         setStatus(`Registered Wasm plugin: ${manifest.name}`);
         setNewPluginName('');
@@ -117,12 +122,17 @@ export const PluginPanel: React.FC = () => {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(parsedPayload)
       });
-      const data = await res.json();
-      if (data.success) {
+      const data = await res.json().catch(() => null);
+      if (!data) {
+        setExecResult(null);
+        setStatus('Execution failed: backend unreachable, nothing ran.');
+        return;
+      }
+      if (res.ok && data.success) {
         setExecResult(data.result);
         setStatus(`Execution successful`);
       } else {
-        setExecResult(`Error: ${data.error}`);
+        setExecResult(`Error: ${data.error || 'backend rejected the call'}`);
         setStatus(`Execution failed`);
       }
     } catch {
