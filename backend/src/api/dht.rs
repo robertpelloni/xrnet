@@ -27,7 +27,7 @@ pub fn routes(state: Arc<AppState>) -> Router {
             move |Json(payload): Json<DhtPutRequest>| {
                 let s = Arc::clone(&s);
                 async move {
-                    println!("[API] DHT PUT Request: {} = {}", payload.key, payload.value);
+                    eprintln!("[API] DHT PUT Request: {} = {}", payload.key, payload.value);
                     let _ = s.command_tx.send(Command::PutRecord {
                         key: payload.key.clone(),
                         value: payload.value.clone(),

@@ -94,6 +94,10 @@ impl MatchmakingEngine {
         params
     }
 
+    /// NOTE (open P2/Tier-3): placeholder verifier — always returns true until a
+    /// real Groth16 proof check + homomorphic matchmaking lands (see TODO).
+    /// `/api/social/match` reports its outcome truthfully; do not treat the
+    /// badge as a real proof until this is implemented.
     pub fn verify_zk_match(
         params: &Parameters<Bls12>,
         _interest_hash: &str,

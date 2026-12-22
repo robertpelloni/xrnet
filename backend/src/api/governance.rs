@@ -15,7 +15,7 @@ pub fn routes(state: Arc<AppState>) -> Router {
             move |Json(payload): Json<NeutralityMetric>| async move {
                 let mut arbitrator = s.arbitrator.lock().unwrap();
                 let score = NeutralArbitrator::calculate_score(&payload);
-                println!("[GOV] Calculated neutrality score for {}: {}", payload.peer_id, score);
+                eprintln!("[GOV] Calculated neutrality score for {}: {}", payload.peer_id, score);
                 arbitrator.peers.push(payload);
                 Json(json!({ "score": score }))
             }

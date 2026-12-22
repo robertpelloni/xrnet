@@ -93,7 +93,7 @@ pub fn routes(state: Arc<AppState>) -> Router {
             }
         }))
         .route("/api/system/shutdown", post(|| async move {
-            println!("[API] Shutdown requested via /api/system/shutdown endpoint.");
+            eprintln!("[API] Shutdown requested via /api/system/shutdown endpoint.");
             tokio::spawn(async {
                 tokio::time::sleep(tokio::time::Duration::from_millis(150)).await;
                 std::process::exit(0);
@@ -107,7 +107,7 @@ pub fn routes(state: Arc<AppState>) -> Router {
                 let peer_id = "local".to_string();
                 let key = format!("feedback:{}:{}", peer_id, std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs());
 
-                println!("[API] Feedback received from {}: {}", peer_id, feedback);
+                eprintln!("[API] Feedback received from {}: {}", peer_id, feedback);
 
                 let _ = s.command_tx.send(Command::PutRecord {
                     key: key.clone(),
@@ -119,11 +119,11 @@ pub fn routes(state: Arc<AppState>) -> Router {
         }))
         .route("/api/system/protocol", post(|ConnectInfo(addr): ConnectInfo<SocketAddr>| async move {
             if !addr.ip().is_loopback() {
-                println!("[SECURITY] Blocked unauthorized remote protocol request from {}", addr);
+                eprintln!("[SECURITY] Blocked unauthorized remote protocol request from {}", addr);
                 return (axum::http::StatusCode::FORBIDDEN, Json(json!({ "status": "error", "message": "Access restricted to localhost." })));
             }
 
-            println!("[API] Executive Protocol requested by localhost.");
+            eprintln!("[API] Executive Protocol requested by localhost.");
 
             let (script_path, working_dir) = if std::path::Path::new("./scripts/autonomous_protocol.py").exists() {
                 ("python3", ".")
@@ -143,8 +143,8 @@ pub fn routes(state: Arc<AppState>) -> Router {
                 Ok(out) => {
                     let stdout = String::from_utf8_lossy(&out.stdout).to_string();
                     let stderr = String::from_utf8_lossy(&out.stderr).to_string();
-                    println!("[API] Protocol stdout: {}", stdout);
-                    println!("[API] Protocol stderr: {}", stderr);
+                    eprintln!("[API] Protocol stdout: {}", stdout);
+                    eprintln!("[API] Protocol stderr: {}", stderr);
 
                     let status = if out.status.success() { "success" } else { "error" };
 

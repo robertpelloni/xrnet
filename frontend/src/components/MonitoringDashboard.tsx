@@ -147,7 +147,7 @@ export const MonitoringDashboard: React.FC<MonitoringDashboardProps> = ({
 
       <div className="telemetry-bar-container">
         <div className="telemetry-label-row">
-          <label title="Weighted neutrality index guaranteeing censorship resistance (currently a fixed backend placeholder)">Global Neutrality Index (Sim):</label>
+          <label title="Weighted neutrality index across registered peers (live mean arbitrator score; 1.0 when standalone)">Global Neutrality Index:</label>
           <span style={{ color: '#4ade80', fontWeight: 'bold' }}>{(neutrality * 100).toFixed(1)}%</span>
         </div>
         <div className="meter-track">
