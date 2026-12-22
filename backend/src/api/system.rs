@@ -6,7 +6,7 @@ use axum::{
 use serde_json::json;
 use std::net::SocketAddr;
 use std::sync::Arc;
-use crate::{AppState, Command};
+use crate::{governance::NeutralArbitrator, AppState, Command};
 
 pub fn routes(state: Arc<AppState>) -> Router {
     Router::new()
@@ -15,7 +15,17 @@ pub fn routes(state: Arc<AppState>) -> Router {
             move || async move {
                 let peers = *s.peers.lock().unwrap();
                 let network = s.network_status.lock().unwrap().clone();
-                let neutrality = 1.0;
+                // Mean arbitrator score across registered peers; 1.0 on an
+                // empty (single-node) table preserves the standalone default.
+                let neutrality = {
+                    let arb = s.arbitrator.lock().unwrap();
+                    if arb.peers.is_empty() {
+                        1.0
+                    } else {
+                        let total: f64 = arb.peers.iter().map(NeutralArbitrator::calculate_score).sum();
+                        total / arb.peers.len() as f64
+                    }
+                };
 
                 let active_jobs = s.jobs.lock().unwrap().len();
                 let active_plugins = s.plugin_manager.lock().unwrap().list_plugins().len();
@@ -56,8 +66,15 @@ pub fn routes(state: Arc<AppState>) -> Router {
             move || async move {
                 let peers = *s.peers.lock().unwrap();
                 let network = s.network_status.lock().unwrap().clone();
-                let neutrality = 1.0;
                 let arbitrator = s.arbitrator.lock().unwrap();
+                // Mean arbitrator score; 1.0 on an empty (single-node) table
+                // preserves the standalone default.
+                let neutrality = if arbitrator.peers.is_empty() {
+                    1.0
+                } else {
+                    let total: f64 = arbitrator.peers.iter().map(NeutralArbitrator::calculate_score).sum();
+                    total / arbitrator.peers.len() as f64
+                };
                 let best_arbitrator = arbitrator.select_arbitrator().unwrap_or_else(|| "None Available".to_string());
 
                 let version = std::fs::read_to_string("VERSION.md")

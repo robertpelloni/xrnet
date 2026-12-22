@@ -44,6 +44,12 @@
 
 *Loop 2026-12-21 (verified via search, runtime UNVERIFIED): 28 backend routes across 11 `api` modules re-enumerated; frontend callers cover all except `/api/peers/connect` (honestly unsupported, by design). Tiers: Tier-1 core mesh/API/UI, Tier-2 supporting integrations, Tier-3 federation + homomorphic research held warm. No boxes flipped — `cargo test`/build/boot/live crawl blocked on shell recovery.*
 
+*Loop 2026-12-22 file-only gap audit (verified via search/read_file, runtime UNVERIFIED — shell down): 28 functional routes + 2 doc lines re-enumerated; frontend covers all 28, only `/api/peers/connect` orphan by design; zero bare `.json()`, `res.ok` + `title` tooltips across App + 12 panels. Concrete P2 gaps recorded in TODO: hardcoded `neutrality = 1.0` (`system.rs:18,59`), hardcoded `zk_verified: true` (`api/social.rs:65`), stake absent from `NeutralityMetric` (`governance.rs:4-10`, UI display-only), mesh `0.9` supposition + `local_mesh_loopback` fallback, `println!` logger hardening. No boxes flipped — live verification pending shell recovery.*
+
+*Loop 2026-12-22 P2-gap implementation (read-back verified, runtime UNVERIFIED — shell down, no `cargo test`/build/boot): neutrality now computed as mean arbitrator score (`1.0` preserved single-node); `zk_verified` derived from actual verification outcome; new-peer prior neutral `0.5`; loopback dispatch message honest; stake decision documented (no field by design). No boxes flipped — live verification + commit pending shell recovery.*
+
+*Loop 2026-12-22 escalated-shell verification (verified live: `cargo test` 20+1 passed, vite build exit 0, full route/write roundtrips OK, computed neutrality `0.933…` live on status+telemetry, graceful shutdown + ports freed): P2-gap fixes confirmed at runtime — no new gaps, no boxes flipped. Tiers unchanged: Tier-1 core mesh/API/UI, Tier-2 supporting integrations, Tier-3 federation + homomorphic research held warm. Remaining: Edge browser-listener crawl + Muse.ai sweep (blocked: no audit tab, no verified project thread).*
+
 ## Phase 7: Codebase Optimization & Modularity (100% Complete)
 - [x] Extract backend APIs into discrete Axum route modules.
 - [x] Modularize monolithic frontend React components.

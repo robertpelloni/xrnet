@@ -157,7 +157,9 @@ pub async fn run_mesh(
                         }
                         {
                             let mut eng = routing_engine.lock().unwrap();
-                            eng.update_neutrality(peer_id.to_string(), 0.9); // initial supposition
+                            // Neutral prior: matches the 0.5 default used by
+                            // route_packet/best_neutrality_peer for unknown peers.
+                            eng.update_neutrality(peer_id.to_string(), 0.5);
                         }
                     }
                 }

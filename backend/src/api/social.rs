@@ -55,6 +55,9 @@ pub fn routes(state: Arc<AppState>) -> Router {
                         verified_matches.push(m.clone());
                     }
                 }
+                // True only when every claimed match passed verification
+                // (vacuously true on an empty intersection).
+                let zk_verified = verified_matches.len() == matches.len();
 
                 Json(json!({
                     "hashed_interests": my_profile.hashed_interests,
@@ -62,7 +65,7 @@ pub fn routes(state: Arc<AppState>) -> Router {
                     "matches": verified_matches,
                     "match_count": verified_matches.len(),
                     "score": score,
-                    "zk_verified": true
+                    "zk_verified": zk_verified
                 }))
             }
         }))

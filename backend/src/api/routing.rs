@@ -111,6 +111,15 @@ async fn dispatch_packet(
         }
     };
 
+    // Loopback means no remote route existed (e.g. single node): the packet
+    // is still published, but the message must not claim a remote dispatch.
+    let is_loopback = next_hop == "local_mesh_loopback";
+    let message = if is_loopback {
+        format!("No remote route available; packet looped back via {}", next_hop)
+    } else {
+        format!("Packet dispatched successfully to next hop: {}", next_hop)
+    };
+
     packet.advance(next_hop.clone());
 
     // Publish to xrnet-routing topic via command_tx
@@ -128,7 +137,7 @@ async fn dispatch_packet(
         StatusCode::OK,
         Json(DispatchResponse {
             success: true,
-            message: format!("Packet dispatched successfully to next hop: {}", next_hop),
+            message,
             packet: Some(packet),
         }),
     )

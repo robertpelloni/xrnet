@@ -7,6 +7,9 @@ pub struct NeutralityMetric {
     pub completed_tasks: u32,
     pub disputed_tasks: u32,
     pub uptime_ratio: f64,
+    // NOTE (design decision 2026-12-22): no stake field by design. The
+    // GovernancePanel stake input is display-only until a staking model is
+    // specified; adding stake here would change the API shape and scoring.
 }
 
 pub struct NeutralArbitrator {
