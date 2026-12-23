@@ -66,7 +66,7 @@ async fn main() {
         .layer(Extension(state))
         .into_make_service_with_connect_info::<std::net::SocketAddr>();
 
-    println!("[API] Server listening on http://0.0.0.0:3000");
+    eprintln!("[API] Server listening on http://0.0.0.0:3000");
     // Write status.json for coordinator and health-check monitoring
     let status_payload = serde_json::json!({
         "status": "READY",

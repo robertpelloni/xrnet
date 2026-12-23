@@ -24,6 +24,7 @@
 - [x] Neutrality label honesty: `MonitoringDashboard.tsx` Global Neutrality Index label said `(Sim)` + "fixed backend placeholder" — STALE after computed-neutrality fix. APPLIED 2026-12-22, VERIFIED LIVE this loop: Edge audit tab rendered `Global Neutrality Index: 93.3%` (computed mean after `register_metric qa-peer`, no `(Sim)` label); in-page `fetch /api/status` → `neutrality 0.933…`, `best_arbitrator qa-peer`.
 - [x] ZK verifier honesty: `backend/src/social.rs::verify_zk_match` always-true stub now carries an explicit NOTE comment (open P2/Tier-3, homomorphic research still in TODO) — APPLIED 2026-12-22 (read-back verified, runtime UNVERIFIED).
 - [x] Stdout-hardening: `println!` in API handlers (`dht.rs`, `governance.rs`, `system.rs` shutdown/feedback/protocol/security) → `eprintln!` — APPLIED 2026-12-22 (read-back verified, runtime UNVERIFIED). Proper logger (tracing) still open; `mesh.rs`/`main.rs` informational prints left untouched.
+- [x] Stdout-hardening extension 2026-12-23: `println!` → `eprintln!` in `backend/src/mesh.rs` (15 sites) + `backend/src/main.rs` startup line — APPLIED (read-back verified, runtime UNVERIFIED — shell down, no `cargo test`/build/boot). Only commented `ROUTE/SKIP` line remains. Full `tracing` logger still open.
 
 ## File-only gap audit 2026-12-22 (verified via search/read_file, runtime UNVERIFIED — shell down, no cargo/tsc/boot)
 - [x] Route-vs-UI reconciliation: 28 functional backend routes + 2 doc lines across 11 `api` modules; frontend `fetch` callers in `frontend/src` cover all 28 (`bobcoin` 2, `dht` 3, `escrow` 5, `governance` 1, `jobs` 1, `messages` 2, `plugin` 4, `routing` 2, `social` 1, `spatial` 2, `system` 5). Only orphan is `/api/peers/connect` (no backend route — `DiscoveryPanel.tsx` honestly reports unsupported, by design). Zero bare `.json()` callers (all use `.catch(() => null)`); `res.ok` guards present across App + all 12 panels; `title` tooltips present across App + all 12 panels.
@@ -36,6 +37,11 @@
 ## Optimization
 - [x] Refactor monolithic backend src/main.rs into discrete Axum route modules.
 - [x] Modularize React App.tsx into separate component files.
+
+## Loop 2026-12-23 live-verification pass (verified live this loop via escalated shell + isolated Edge CDP)
+- [x] Live-verify current tree after shell recovery: `cargo test` 20+1 passed; vite build exit 0 (32 modules, `index-B5cKKRLP.js`); file-logged backend boot + full route/write roundtrips OK (DHT PUT→GET, messages send→recent, governance register → computed neutrality `0.962` live on status+telemetry, spatial correct-shape upload→splats count=1, social match score 0.333, escrow create→fund `success:true`, plugin register→list→delete→empty, Bobcoin honest `Not Found`); Edge isolated audit tab clean (title `frontend`, h1 `xrnet`, 29 buttons, in-page fetch `ok:true` neutrality `0.962`, 0 console/network errors); graceful shutdown + `:3000`/`:4173` freed, audit tab closed. Stdout-hardening extension (`main.rs` + `mesh.rs` `println!`→`eprintln!`) confirmed at runtime — no new gaps.
+- [ ] Unblock Muse.ai sweep + multi-model consensus: needs verified project thread handle (none in reachable CDP slice; base page only) — advisory only, Robert decides.
+- [ ] Keep Tier-3 warm without starvation: federation bridging, homomorphic-encryption research, Wasm hardening (no box flips without runtime).
 
 ---
 *Last updated: 2026-12-20*

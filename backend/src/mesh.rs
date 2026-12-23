@@ -82,7 +82,7 @@ pub async fn run_mesh(
     let mut route_advert_interval = tokio::time::interval(Duration::from_secs(30));
     route_advert_interval.set_missed_tick_behavior(tokio::time::MissedTickBehavior::Skip);
 
-    println!("[MESH] Initialized multi-hop routing engine with distance-vector protocol.");
+    eprintln!("[MESH] Initialized multi-hop routing engine with distance-vector protocol.");
 
     loop {
         tokio::select! {
@@ -102,12 +102,12 @@ pub async fn run_mesh(
                         let k = kad::RecordKey::new(&key);
                         let record = kad::Record { key: k, value: value.into_bytes(), publisher: None, expires: None };
                         swarm.behaviour_mut().kad.put_record(record, kad::Quorum::One).expect("Failed to put record");
-                        println!("[PROTOCOL] Initiated Kademlia PUT for key: {}", key);
+                        eprintln!("[PROTOCOL] Initiated Kademlia PUT for key: {}", key);
                     }
                     Command::SendMessage { topic, message } => {
                         let t = gossipsub::IdentTopic::new(topic);
                         if let Err(e) = swarm.behaviour_mut().gossipsub.publish(t, message.into_bytes()) {
-                            println!("[PROTOCOL] Publish error: {:?}", e);
+                            eprintln!("[PROTOCOL] Publish error: {:?}", e);
                         }
                     }
                 }
@@ -130,9 +130,9 @@ pub async fn run_mesh(
 
                 if let Ok(data) = serde_json::to_vec(&update) {
                     if let Err(e) = swarm.behaviour_mut().gossipsub.publish(update_topic, data) {
-                        println!("[ROUTE/ADV] Advertisement publish error: {:?}", e);
+                        eprintln!("[ROUTE/ADV] Advertisement publish error: {:?}", e);
                     } else {
-                        println!("[ROUTE/ADV] Sent {} routing entries (seq={})", update.entries.len(), seq);
+                        eprintln!("[ROUTE/ADV] Sent {} routing entries (seq={})", update.entries.len(), seq);
                     }
                 }
             }
@@ -140,20 +140,20 @@ pub async fn run_mesh(
             // --- Main event loop ---
             event = swarm.select_next_some() => match event {
                 SwarmEvent::NewListenAddr { address, .. } => {
-                    println!("[PROTOCOL] Listening on {:?}", address);
+                    eprintln!("[PROTOCOL] Listening on {:?}", address);
                 }
                 SwarmEvent::Behaviour(MyBehaviourEvent::Mdns(mdns::Event::Discovered(list))) => {
                     for (peer_id, addr) in list {
                         let mut p = state.peers.lock().unwrap();
                         *p += 1;
-                        println!("[MESH] Discovered peer {} at {:?}", peer_id, addr);
+                        eprintln!("[MESH] Discovered peer {} at {:?}", peer_id, addr);
                         swarm.behaviour_mut().kad.add_address(&peer_id, addr);
                         // Add direct route to this newly discovered peer
                         {
                             let mut table = dv_table.lock().unwrap();
                             table.add_direct_route(peer_id.to_string().as_str(), 1);
                             let count = table.route_count();
-                            if count.is_multiple_of(5) { println!("[ROUTE] Routing table size: {}", count); }
+                            if count.is_multiple_of(5) { eprintln!("[ROUTE] Routing table size: {}", count); }
                         }
                         {
                             let mut eng = routing_engine.lock().unwrap();
@@ -166,14 +166,14 @@ pub async fn run_mesh(
                 SwarmEvent::Behaviour(MyBehaviourEvent::Kad(kad::Event::OutboundQueryProgressed { result: kad::QueryResult::GetRecord(Ok(kad::GetRecordOk::FoundRecord(record))), .. })) => {
                     let key = String::from_utf8_lossy(record.record.key.as_ref()).to_string();
                     let value = String::from_utf8_lossy(&record.record.value).to_string();
-                    println!("[PROTOCOL] Found DHT Record: {} = {}", key, value);
+                    eprintln!("[PROTOCOL] Found DHT Record: {} = {}", key, value);
                     if key.starts_with("job:") {
                         let mut jobs = state.jobs.lock().unwrap();
                         jobs.insert(key, value);
                     }
                 }
                 SwarmEvent::Behaviour(MyBehaviourEvent::Kad(event)) => {
-                    println!("[PROTOCOL] Kademlia Event: {:?}", event);
+                    eprintln!("[PROTOCOL] Kademlia Event: {:?}", event);
                 }
                 
                 // --- Statement exchange via Gossipsub ---
@@ -187,7 +187,7 @@ pub async fn run_mesh(
                                 table.process_update(&update, &peer_id.to_string())
                             };
                             if changed {
-                                println!("[ROUTE/UPDATE] Adopted new routes from {} (seq={})", peer_id, update.sequence_number);
+                                eprintln!("[ROUTE/UPDATE] Adopted new routes from {} (seq={})", peer_id, update.sequence_number);
                                 // Force immediate re-advertisement to propagate change quickly
                                 let (seq_now, entries) = {
                                     let mut table = dv_table.lock().unwrap();
@@ -209,7 +209,7 @@ pub async fn run_mesh(
                             
                             // Decision based on packet destiny:
                             if packet.at_destination(&my_id) {
-                                println!("[ROUTE/DELIVER] Packet arrived to destination {} from {} (hops={}/{} bytes={})", 
+                                eprintln!("[ROUTE/DELIVER] Packet arrived to destination {} from {} (hops={}/{} bytes={})", 
                                     packet.destination, packet.source, packet.hop_count, packet.max_hops, packet.payload.len());
                             } else if packet.next_hop == my_id && !packet.is_expired() {
                                 let available: Vec<String> = swarm.connected_peers().map(|p| p.to_string()).collect();
@@ -223,9 +223,9 @@ pub async fn run_mesh(
                                     if let Ok(forward_data) = serde_json::to_vec(&packet) {
                                         let rt = gossipsub::IdentTopic::new("xrnet-routing");
                                         if let Err(e) = swarm.behaviour_mut().gossipsub.publish(rt, forward_data) {
-                                            println!("[ROUTE/FWD] Forwarding publish error: {:?}", e);
+                                            eprintln!("[ROUTE/FWD] Forwarding publish error: {:?}", e);
                                         } else {
-                                            println!("[ROUTE/FWD] Forwarded packet from {} to {} (dest={}) [hop {}/{}]", 
+                                            eprintln!("[ROUTE/FWD] Forwarded packet from {} to {} (dest={}) [hop {}/{}]", 
                                                 packet.source, packet.next_hop, packet.destination, packet.hop_count, packet.max_hops);
                                         }
                                     }
@@ -242,7 +242,7 @@ pub async fn run_mesh(
                             mgr.receive_network_update(update);
                         }
                     } else {
-                        println!("[PROTOCOL] Got gossipsub message on topic: {} (len={})", topic, message.data.len());
+                        eprintln!("[PROTOCOL] Got gossipsub message on topic: {} (len={})", topic, message.data.len());
                     }
                 }
                 _ => {}

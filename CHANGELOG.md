@@ -20,6 +20,7 @@
 - `MonitoringDashboard.tsx` neutrality label was stale (`(Sim)` + "fixed backend placeholder") after the computed-neutrality fix — now reads live mean arbitrator score (`1.0` standalone).
 - `backend/src/social.rs::verify_zk_match` always-true stub now documented with an explicit open-P2/Tier-3 NOTE (homomorphic research still in TODO).
 - API-handler `println!` → `eprintln!` (`dht.rs`, `governance.rs`, `system.rs`) to reduce stdout-pipe fragility; full `tracing` logger still open, `mesh.rs`/`main.rs` prints untouched.
+- Loop 2026-12-23 stdout-hardening extension (VERIFIED LIVE this loop: `cargo test` 20+1 passed, vite build exit 0, file-logged backend + full route/write roundtrips OK, Edge CDP audit clean with 0 errors): `println!` → `eprintln!` in `backend/src/mesh.rs` (15 sites) + `backend/src/main.rs` startup line; only commented `ROUTE/SKIP` line remains. Full `tracing` logger still open.
 ### Notes
 - No version bump and no commits: live checks (`cargo test`, `tsc`/vite build, boot + route probes) were blocked on shell recovery; escalated shell now works for git, `cargo test` re-attempted this pass (see HANDOFF).
 - Loop 2026-12-21 (verified via search, runtime UNVERIFIED): 28 backend routes / 11 `api` modules, frontend caller coverage except `/api/peers/connect` (honestly unsupported); zero `TODO|FIXME|stub` outside intentional LWM stub label; `GET :3000/api/status` refused os 10061 (verified, backend NOT live); CDP `:9222/json/list` approval-blocked headless (unknown). Tiers: Tier-1 core, Tier-2 supporting, Tier-3 held warm.
